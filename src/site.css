@@ -959,3 +959,19 @@ header {
     transition: none !important;
   }
 }
+
+body:has(.inside-hall) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.inside-hall {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  color: #ffedce;
+  background: linear-gradient(#14090236, #14090236), var(--entry) center/cover #1c110a;
+}
+.inside-hall .loader {
+  color: #ffedce;
+  text-shadow: 0 2px 6px #120800;
+}

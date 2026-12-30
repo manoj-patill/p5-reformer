@@ -25,6 +25,9 @@ import '@fontsource/libre-caslon-text/latin-400.css'
 import './site.css'
 import './reading.css'
 
+const galleryModule = () => import('./hall/Gallery')
+const Gallery = lazy(galleryModule)
+const isHall = (id) => Object.hasOwn(categories, id)
 const Editor = lazy(() => import('./Editor'))
 const current = () => location.pathname.replace(/^\/|\/$/g, '') || 'home'
 const clock = () =>
@@ -159,7 +162,13 @@ function Body() {
     )
   if (!articles) return <Spinner />
   if (page === 'home') return <Feed />
-  if (page === 'latest' || Object.hasOwn(categories, page)) return <Collection page={page} />
+  if (isHall(page))
+    return (
+      <Suspense fallback={<Spinner />}>
+        <Gallery page={page} />
+      </Suspense>
+    )
+  if (page === 'latest') return <Collection page={page} />
   if (page.startsWith('article/')) return <Reading id={page.split('/')[1]} />
   if (['about', 'team', 'terms', 'privacy'].includes(page)) return <Info page={page} />
   return <NotFound />
@@ -200,8 +209,10 @@ function App() {
   useEffect(() => {
     const change = () => {
       engine.current?.cancel()
-      sound.current?.pause()
-      setAudio(false)
+      if (!isHall(current()) && current() !== 'home') {
+        sound.current?.pause()
+        setAudio(false)
+      }
       clearTimeout(timer.current)
       setTravel(null)
       subscribe(false)
@@ -223,7 +234,7 @@ function App() {
     function finish() {
       clearTimeout(timer.current)
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-      if (to !== 'home' && audio) {
+      if (to !== 'home' && !isHall(to) && audio) {
         sound.current.pause()
         setAudio(false)
       }
@@ -239,6 +250,10 @@ function App() {
       !reduced.matches &&
       window.scrollY < window.innerHeight * 0.3
     ) {
+      if (isHall(to)) {
+        galleryModule()
+        import('./hall/layout').then((m) => m.loadStone(to)).catch(() => {})
+      }
       setTravel(to)
       const image = new Image()
       image.src = '/rooms/' + rooms[to] + '.webp'
@@ -248,21 +263,33 @@ function App() {
   }
   return (
     <Site.Provider value={{ ...data, go, travel, engine, page, toggleAudio, audio, subscribe, refresh }}>
-      <a className="skip" href="#articles">
-        Skip to content
-      </a>
-      {page === 'home' ? (
-        <div className="stage">
-          <Header />
-          <Forum />
-        </div>
+      {isHall(page) && !data.error ? (
+        <main
+          className="inside-hall"
+          key={page}
+          style={{ '--entry': 'url(/rooms/' + rooms[page] + '.webp)' }}
+        >
+          {loaded ? <Body /> : <Spinner />}
+        </main>
       ) : (
-        <Header />
+        <>
+          <a className="skip" href="#articles">
+            Skip to content
+          </a>
+          {page === 'home' ? (
+            <div className="stage">
+              <Header />
+              <Forum />
+            </div>
+          ) : (
+            <Header />
+          )}
+          <main id="articles" key={page}>
+            {loaded || page === 'editor' ? <Body /> : <Spinner />}
+          </main>
+          <Footer />
+        </>
       )}
-      <main id="articles" key={page}>
-        {loaded || page === 'editor' ? <Body /> : <Spinner />}
-      </main>
-      <Footer />
       {modal && <Subscribe />}
     </Site.Provider>
   )

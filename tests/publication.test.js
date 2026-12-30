@@ -6,9 +6,36 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { halls, layoutFor } from '../src/hall/layout.js'
+
+test('every article has one wall position and every wing has a return route', () => {
+  for (const name of Object.keys(halls)) {
+    const stories = Array.from({ length: 42 }, (_, id) => ({ id }))
+    const ids = []
+    const { wings } = layoutFor(name, stories, 0)
+    for (let i = 0; i < wings; i++) {
+      const { bays } = layoutFor(name, stories, i)
+      assert.equal(bays.filter((b) => b.exit).length, 1)
+      assert.deepEqual(
+        bays.filter((b) => b.direction).map((b) => b.direction),
+        [1, -1],
+      )
+      for (const bay of bays) {
+        if (bay.story) {
+          assert.ok(!bay.direction && !bay.exit)
+          ids.push(bay.story.id)
+        }
+      }
+    }
+    assert.deepEqual(
+      ids.sort((a, b) => a - b),
+      stories.map((s) => s.id),
+    )
+  }
+})
 
 // All writes go to a fresh local test database. Never point at the live API.
-test('public, contributor and editorial workflows', { timeout: 155000 }, async (t) => {
+test('public, contributor and editorial workflows', { timeout: 210000 }, async (t) => {
   const folder = mkdtempSync(resolve('data-test-'))
   const key = randomBytes(32).toString('hex')
   const port = 4173
@@ -48,7 +75,7 @@ test('public, contributor and editorial workflows', { timeout: 155000 }, async (
   })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  page.setDefaultTimeout(12000)
+  page.setDefaultTimeout(23000)
   const button = (name) => page.getByRole('button', { name, exact: true })
   const fill = (name, value) => page.locator('[name=' + name + ']').fill(value)
   const publication = async () => await (await send('publication')).json()
@@ -69,10 +96,43 @@ test('public, contributor and editorial workflows', { timeout: 155000 }, async (
   await button('Done').click()
   await page.locator('.monument.opinions').click()
   await page.waitForURL('**/opinions')
+  await page.waitForSelector('.gallery.opinions.ready')
+  assert.equal(await page.locator('.broadsheet').count(), 3)
+  assert.equal(await page.locator('.gallery.basic-3d').count(), 0)
+  const pose = () => page.locator('.walk-view').getAttribute('data-pose')
+  const first = await pose()
+  await page.mouse.move(1170, 440)
+  await page.mouse.down()
+  await page.mouse.move(860, 435, { steps: 3 })
+  await page.mouse.up()
+  assert.notEqual(await pose(), first)
+  await button('Reset view').click()
+  assert.equal(await pose(), first)
+  await page.mouse.click(700, 695)
+  const walked = await pose()
+  assert.notEqual(walked, first)
+  await page.locator('[data-bay="0"] .broadsheet').click()
+  await page.locator('.scroll-leaf aside').waitFor()
+  const headline = await page.locator('.scroll-leaf h2').textContent()
+  assert.match(page.url(), /opinions\?read=\d+$/)
+  await button('Next article').click()
+  assert.notEqual(await page.locator('.scroll-leaf h2').textContent(), headline)
+  await button('Close article').click()
+  await page.waitForURL('**/opinions')
+  await page.locator('.scroll-leaf').waitFor({ state: 'detached' })
+  assert.equal(await pose(), walked)
+  await button('Next frame').click()
+  assert.notEqual(await pose(), walked)
+  await button('Article index').click()
   await page.getByPlaceholder('Search articles').fill('veto')
-  assert.equal(await page.locator('.story-card').count(), 1)
-  await page.locator('.story-card').click()
-  await page.getByText('The views expressed are those', { exact: false }).waitFor()
+  assert.equal(await page.locator('.index-entry').count(), 1)
+  await page.locator('.index-entry').click()
+  await page
+    .locator('.scroll-leaf')
+    .getByText('The views expressed are those', { exact: false })
+    .waitFor()
+  await page.keyboard.press('Escape')
+  await page.waitForURL('**/opinions')
   await page.goto('/contact')
   await fill('name', 'Test writer')
   await fill('email', 'visitor@example.org')
@@ -143,7 +203,12 @@ test('public, contributor and editorial workflows', { timeout: 155000 }, async (
   await button('Next building').click()
   await page.locator('.monument.youth').click()
   await page.waitForURL('**/youth')
-  await page.getByText(title, { exact: true }).waitFor()
+  await page.waitForSelector('.gallery.youth.ready')
+  await page.getByText(title, { exact: true }).click()
+  await page.locator('.scroll-leaf aside').waitFor()
+  assert.equal(await page.locator('.scroll-leaf h2').textContent(), title)
+  await button('Close article').click()
+  await page.getByRole('link', { name: 'Back to the Forum' }).click()
   await button('Menu').click()
   await page.locator('.mobile-menu a[href="/team"]').click()
   await page.getByText('Leo Liu').waitFor()
@@ -153,5 +218,6 @@ test('public, contributor and editorial workflows', { timeout: 155000 }, async (
   await page.locator('canvas[style]').waitFor()
   await page.locator('.monument.un-reform').click()
   await page.waitForURL('**/un-reform')
+  await page.waitForSelector('.gallery.un-reform.ready .no-exhibits')
   assert.deepEqual(errors, [])
 })
