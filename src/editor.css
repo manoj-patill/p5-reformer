@@ -1,0 +1,116 @@
+.login {
+  max-width: 510px;
+}
+.login h1 {
+  font-size: 41px;
+  margin-bottom: 33px;
+}
+.desk {
+  padding: 45px 0 95px;
+}
+.desk .heading {
+  flex-wrap: wrap;
+}
+.desk-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 42px;
+}
+.desk nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.desk nav button {
+  padding: 10px 13px;
+  text-align: left;
+  font-size: 18px;
+}
+.desk nav button:hover,
+.desk nav button[aria-pressed='true'] {
+  background: #f3e9d9;
+  color: var(--wine);
+}
+.desk h3,
+.edit-story h2,
+.edit-story > p {
+  margin: 0 0 22px;
+}
+.edit-story h2 {
+  margin-top: 16px;
+}
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 19px 0;
+  gap: 19px;
+  border-bottom: 1px solid #dbcab4;
+  overflow-wrap: anywhere;
+}
+.title-button {
+  display: block;
+  text-align: left;
+  font: 19px/1.5 var(--serif);
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.title-button:hover,
+.details a {
+  color: var(--wine);
+}
+.title-button small {
+  display: block;
+  margin-top: 5px;
+}
+.desk .settings section {
+  margin-bottom: 40px;
+}
+.desk .settings .field {
+  flex: 1;
+}
+.settings .more {
+  margin-top: 16px;
+}
+.details,
+.desk [role='status'] {
+  padding: 25px;
+  background: #f4ecdf;
+  margin-bottom: 25px;
+}
+.details p {
+  margin: 12px 0;
+  white-space: pre-line;
+}
+.desk-panel {
+  overflow-wrap: anywhere;
+  max-width: 950px;
+}
+.desk[aria-busy='true'] {
+  pointer-events: none;
+  opacity: 0.7;
+}
+@media (max-width: 850px) {
+  .desk-layout {
+    display: block;
+  }
+  .desk nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 25px;
+  }
+  .desk nav button {
+    font-size: 16px;
+    padding: 7px 10px;
+  }
+  .admin-row {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-button,
+  .settings .field {
+    min-width: 100%;
+  }
+}
