@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { libraryHall, arenaHall } from './interiors'
 import { BAY, HEIGHT, TAU, clamp } from './layout'
 
 function paint(w, h, draw) {
@@ -144,7 +145,7 @@ export function buildHall(gl, room, pics) {
   const cpu = ext && /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
   const renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: false })
   const scene = new T.Scene()
-  scene.background = new T.Color(room.wall === 2 ? 0x84b8eb : 0x27170d)
+  scene.background = new T.Color(room.wall === 2 ? 0x569ce8 : 0x27170d)
   const materials = new Map(),
     batches = new Map()
   const R = room.radius
@@ -152,13 +153,17 @@ export function buildHall(gl, room, pics) {
     library = room.wall === 1
   const viewKeys = ['wall-' + room.wall, 'view-0', 'view-1', 'view-2']
   for (const key of viewKeys) pics[key] = wallMap(pics[key], key, room)
-  pics.floor = paving(pics, room)
+  if (!library && !youth) pics.floor = paving(pics, room)
   pics.foliage = paint(500, 140, (ctx) => ctx.drawImage(pics['stone-3'], 4, 12, 617, 161, 0, 0, 500, 140))
   pics.gold = paint(550, 104, (ctx) => ctx.drawImage(pics['stone-3'], 1, 497, 620, 123, 0, 0, 550, 104))
   pics.trim = paint(540, 100, (ctx) => ctx.drawImage(pics['stone-3'], 0, 365, 623, 96, 0, 0, 540, 100))
   function texture(source) {
     const t = new T.Texture(source)
     t.wrapS = t.wrapT = T.RepeatWrapping
+    if (source === pics.sky) {
+      t.wrapS = T.MirroredRepeatWrapping
+      t.wrapT = T.ClampToEdgeWrapping
+    }
     t.colorSpace = T.SRGBColorSpace
     t.anisotropy = cpu ? 1 : 4
     t.needsUpdate = true
@@ -186,7 +191,9 @@ export function buildHall(gl, room, pics) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     const { position, uv, normal: n } = g.attributes
     const colors = new Float32Array(position.count * 3)
-    const lit = !viewKeys.includes(key) && key !== 'floor' && key !== 'sky'
+    const lit =
+      !viewKeys.includes(key) &&
+      !['floor', 'sky', 'carpet', 'parquet', 'face-3', 'sand', 'face-0'].includes(key)
     const base = new T.Color(color)
     for (let i = 0; i < position.count; i++) {
       point.fromBufferAttribute(position, i)
@@ -245,7 +252,7 @@ export function buildHall(gl, room, pics) {
     dark = 0x4f2a18,
     limestone = 0xffe8c1
   function column() {
-    const col = library ? 0xbb7650 : limestone
+    const col = limestone
     block('stone-1', 1.19, 0.29, 1.19, 0, 0.145, 0, limestone)
     block('stone-1', 1.08, 0.72, 1.08, 0, 0.6, 0, col)
     block('stone-1', 1.17, 0.14, 1.17, 0, 1, 0, limestone)
@@ -270,7 +277,7 @@ export function buildHall(gl, room, pics) {
       a.setZ(i, a.getZ(i) * factor)
     }
     shaft.computeVertexNormals()
-    put('stone-1', shaft, 0, 3.47, 0, library ? 0x843f27 : 0xffefce, 0, 0, 1, 2)
+    put('stone-1', shaft, 0, 3.47, 0, 0xffefce, 0, 0, 1, 2)
     block('stone-1', 1.32, 0.14, 1.32, 0, 6.8, 0, limestone)
     block('gold', 1.27, 0.155, 1.27, 0, 6.94, 0)
     block('stone-1', 1.09, 1.57, 1.03, 0, 7.79, -0.06, col)
@@ -291,119 +298,78 @@ export function buildHall(gl, room, pics) {
       [2.05, 0.427, 0.414, 0.12, 'trim', 0xffffff, 4],
       [2.14, 0.407, 0.44, 0.065, 'brass', bright],
     ])
-    for (let i = 0; i < (library ? 5 : 1); i++) {
-      const x = library ? 0.22 * Math.sin(i * 1.257) : 0,
-        d = library ? 0.22 * Math.cos(i * 1.257) : 0
-      const h = library ? 0.24 + 0.13 * (i % 3) : 0
-      if (library) round('wax', 0.065, 0.07, h, x, 2.16 + h / 2, z + d, 0xffecbb, 1, 10)
-      const f = library ? 0.08 : 0.23
-      sparks.push(new T.Vector3(x, 2.16 + h + 1.46 * f, z + d).applyMatrix4(transform))
-    }
+    sparks.push(new T.Vector3(0, 2.496, z).applyMatrix4(transform))
   }
   let seed = 217
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  function laurel() {
-    const z = 0.91
-    molding(0, z, [
-      [0.09, 0.33, 0.4, 0.18, 'stone-1'],
-      [0.26, 0.2, 0.32, 0.2, 'brass', bronze],
-      [0.54, 0.43, 0.19, 0.39, 'stone-1', 0xedc4a3],
-      [0.87, 0.5, 0.435, 0.32, 'foliage', 0xffffff, 3],
-      [1.085, 0.56, 0.51, 0.12, 'brass', bronze],
-    ])
-    round('bark', 0.038, 0.068, 1.06, 0, 1.57, z, dark)
-    round('soil', 0.475, 0.45, 0.025, 0, 1.15, z, 0x382415)
-    put('leaves', new T.IcosahedronGeometry(0.37, 1).scale(1, 1.93, 1), 0, 2.03, z, 0x405320)
-    for (let i = 0; i < (cpu ? 155 : 228); i++) {
-      const theta = random() * TAU,
-        phi = random() * Math.PI
-      const r = 0.49 * Math.sin(phi) * (0.68 + 0.33 * random())
-      const x = r * Math.cos(theta),
-        v = r * Math.sin(theta)
-      const g = new T.OctahedronGeometry(1)
-        .scale(0.08, 0.16, 0.049)
-        .rotateZ(random() * TAU)
-        .rotateX(phi)
-      put(
-        'leaves',
-        g,
-        x,
-        2.01 + 0.79 * Math.cos(phi),
-        z + v,
-        [0x829338, 0x36491d, 0x5a7a30, 0xa8ac43][i % 4],
-      )
-    }
-  }
   let sector = 0
-  for (const bay of room.bays) {
-    const { angle } = bay
-    sector = Math.floor(bay.i / 2) + 1
-    transform.makeRotationY(-angle).multiply(new T.Matrix4().makeTranslation(0, 0, -R))
-    put(bay.art, new T.PlaneGeometry(BAY + 0.018, HEIGHT), 0, HEIGHT / 2, 0)
-    block('trim', BAY + 0.02, 0.18, 0.41, 0, HEIGHT - 0.075, 0.06, 0xf9c084)
-    if (!bay.exit && !bay.direction) {
-      block('stone-1', BAY + 0.015, 0.23, 0.33, 0, 0.124, 0.132, 0xd3b694)
-      block('brass', BAY, 0.047, 0.34, 0, 0.243, 0.132, 0xffc45c)
-    }
-    transform
-      .makeRotationY(-angle - room.step / 2)
-      .multiply(new T.Matrix4().makeTranslation(0, 0, -R / Math.cos(room.step / 2) + 0.43))
-    column()
-    if (youth) laurel()
-    else lamp()
+  const kit = {
+    room,
+    transform,
+    pics,
+    put,
+    block,
+    round,
+    paint,
+    sparks,
+    sector: (i) => {
+      sector = Math.floor(i / 2) + 1
+    },
   }
-  sector = 0
-  transform.identity()
-  put(
-    'floor',
-    new T.PlaneGeometry(2 * R * 1.1, 2 * R * 1.1),
-    0,
-    0,
-    0,
-    library ? 0xc8a381 : 0xffefd6,
-    0,
-    -Math.PI / 2,
-  )
-  const roofRadius = R / Math.cos(room.step / 2)
-  const sky = paint(768, 768, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w * 0.24, h * 0.34, 0, w / 2, h / 2, h * 0.72)
-    g.addColorStop(0, '#fff8e2')
-    g.addColorStop(0.15, '#ffebcf')
-    g.addColorStop(0.45, '#a9d2fa')
-    g.addColorStop(1, '#5388ba')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, w, h)
-    for (let i = 0; i < 96; i++) shade(ctx, random() * w, random() * h, 130, 30, '#fff3d533')
-  })
-  pics.sky = sky
-  put('sky', new T.PlaneGeometry(114, 114), 0, HEIGHT + R, 0, 0xffffff, 0, Math.PI / 2)
-  const top = HEIGHT + 0.22
-  put(
-    'trim',
-    new T.CylinderGeometry(roofRadius, roofRadius, 0.54, room.count * 4, 1, true),
-    0,
-    top,
-    0,
-    0xffffff,
-    0,
-    0,
-    room.count * 1.53,
-  )
-  if (!youth) {
-    const cap = new T.SphereGeometry(roofRadius, room.count * 4, 16, 0, TAU, 0.24, Math.PI / 2 - 0.24)
-    cap.scale(1, library ? 0.36 : 0.76, 1)
-    put('stone-2', cap, 0, top + 0.2, 0, library ? 0x9d7158 : 0xeac392, 0, 0, room.count * 2, 6)
-    const lip = new T.TorusGeometry(roofRadius * Math.sin(0.24), 0.12, 8, 64)
+  if (library) libraryHall(kit)
+  else if (youth) arenaHall(kit)
+  else {
+    for (const bay of room.bays) {
+      const { angle } = bay
+      sector = Math.floor(bay.i / 2) + 1
+      transform.makeRotationY(-angle).multiply(new T.Matrix4().makeTranslation(0, 0, -R))
+      put(bay.art, new T.PlaneGeometry(BAY + 0.018, HEIGHT), 0, HEIGHT / 2, 0)
+      block('trim', BAY + 0.02, 0.18, 0.41, 0, HEIGHT - 0.075, 0.06, 0xf9c084)
+      if (!bay.exit && !bay.direction) {
+        block('stone-1', BAY + 0.015, 0.23, 0.33, 0, 0.124, 0.132, 0xd3b694)
+        block('brass', BAY, 0.047, 0.34, 0, 0.243, 0.132, 0xffc45c)
+      }
+      transform
+        .makeRotationY(-angle - room.step / 2)
+        .multiply(new T.Matrix4().makeTranslation(0, 0, -R / Math.cos(room.step / 2) + 0.43))
+      column()
+      lamp()
+    }
+    sector = 0
+    transform.identity()
+    put('floor', new T.PlaneGeometry(2 * R * 1.1, 2 * R * 1.1), 0, 0, 0, 0xffefd6, 0, -Math.PI / 2)
+    const roofRadius = R / Math.cos(room.step / 2)
+    const sky = paint(768, 768, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w * 0.24, h * 0.34, 0, w / 2, h / 2, h * 0.72)
+      g.addColorStop(0, '#fff8e2')
+      g.addColorStop(0.15, '#ffebcf')
+      g.addColorStop(0.45, '#a9d2fa')
+      g.addColorStop(1, '#5388ba')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      for (let i = 0; i < 96; i++) shade(ctx, random() * w, random() * h, 130, 30, '#fff3d533')
+    })
+    pics.sky = sky
+    put('sky', new T.PlaneGeometry(114, 114), 0, HEIGHT + R, 0, 0xffffff, 0, Math.PI / 2)
+    const top = HEIGHT + 0.22
     put(
-      'brass',
-      lip,
+      'trim',
+      new T.CylinderGeometry(roofRadius, roofRadius, 0.54, room.count * 4, 1, true),
       0,
-      top + 0.2 + roofRadius * Math.cos(0.24) * (library ? 0.36 : 0.76),
+      top,
       0,
-      bright,
+      0xffffff,
       0,
-      Math.PI / 2,
+      0,
+      room.count * 1.53,
     )
+    {
+      const cap = new T.SphereGeometry(roofRadius, room.count * 4, 16, 0, TAU, 0.24, Math.PI / 2 - 0.24)
+      cap.scale(1, 0.76, 1)
+      put('stone-2', cap, 0, top + 0.2, 0, 0xeac392, 0, 0, room.count * 2, 6)
+      const lip = new T.TorusGeometry(roofRadius * Math.sin(0.24), 0.12, 8, 64)
+      put('brass', lip, 0, top + 0.2 + roofRadius * Math.cos(0.24) * 0.76, 0, bright, 0, Math.PI / 2)
+    }
   }
   for (const [batch, geos] of batches) {
     const key = batch.split(':')[0]

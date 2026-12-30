@@ -120,7 +120,7 @@ header {
 .topnav,
 .scene-controls,
 .utilities,
-.instruction,
+.roam-link,
 .latest-link,
 .tick-story,
 .tick-controls,
@@ -260,7 +260,7 @@ header {
 }
 .panorama,
 .balcony,
-.forum canvas,
+.forum .plaza-scene,
 .motes,
 .panorama nav,
 .arrival {
@@ -270,7 +270,7 @@ header {
   height: 100%;
   max-width: none;
 }
-.forum canvas {
+.forum .plaza-scene {
   opacity: 0;
   pointer-events: none;
 }
@@ -343,111 +343,97 @@ header {
 .panorama nav {
   z-index: 2;
 }
-.monument {
+.monument,
+.paving-link {
   position: absolute;
-  display: grid;
-  place-items: center;
   pointer-events: auto;
-  transform: translate(-50%, -50%);
-  width: 24%;
-  height: 48%;
-  outline: none;
+}
+.paving-link {
+  left: 6%;
+  width: 88%;
+  top: 63%;
+  bottom: 12%;
+  cursor: pointer;
+}
+.monument.opinions {
+  left: 8.3%;
+  width: 20.5%;
+  top: 12%;
+  height: 51%;
 }
 .monument.un-reform {
+  left: 35.8%;
+  width: 28.5%;
+  top: 3%;
   height: 60%;
 }
-.monument:focus-visible {
-  outline: none;
+.monument.youth {
+  left: 72.4%;
+  width: 23.4%;
+  top: 12.45%;
+  height: 51%;
 }
-.pin {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  filter: drop-shadow(0 4px 6px #24130891);
-  transition:
-    transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.4s;
-  --size: clamp(15px, 1.33cqw, 27px);
-  font: 600 var(--size)/1 var(--roman);
+.monument .carving {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  transition: filter 0.32s;
+  filter: drop-shadow(0px 2px 2px #44200c88);
 }
-.seal {
-  width: 2.52em;
-  height: 2.52em;
+.opinions .carving {
+  top: 33.3%;
+  height: 9.45%;
+  rotate: 0.25deg;
+}
+.un-reform .carving {
+  top: 44.95%;
+  height: 8.6%;
+}
+.youth .carving {
+  height: 35%;
+  top: 1.8%;
+  left: -2%;
+  width: 103%;
+}
+.monument:hover .carving,
+.monument:focus-visible .carving {
+  filter: brightness(1.16) drop-shadow(0 0 10px #ffe892);
+}
+.door-light {
+  position: absolute;
+  bottom: 21%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #933442, #611320);
+  transform: translate(-50%, 50%);
+  transition: scale 0.3s;
+  transform-origin: 0 100%;
+}
+.un-reform .door-light {
+  bottom: 20%;
+}
+.youth .door-light {
+  bottom: 10%;
+  left: 49.5%;
+}
+.door-light .diamond {
+  background: #fff6bf;
   box-shadow:
-    0 0 0 2px #4a291b,
-    inset 0 0 0 2px #ddba73,
-    inset 0 0 0 4px #4d1521,
-    inset 0 0 0 5px #c19460;
-  position: absolute;
-  top: -2.03em;
-  z-index: 2;
+    0 0 0 3px #774311,
+    0 0 0 4px #f3ce87,
+    0 0 10px 5px #ffa743;
+  animation: beacon 2.6s infinite ease-in-out;
 }
-.seal svg {
-  color: #ffdf9c;
-  width: 1.3em;
-  height: 1.3em;
+@keyframes beacon {
+  50% {
+    filter: brightness(1.3) drop-shadow(0 0 6px #ffc660);
+  }
 }
-.plaque {
-  --cut: 9px;
-  --shape: polygon(
-    var(--cut) 0,
-    calc(100% - var(--cut)) 0,
-    100% var(--cut),
-    100% calc(100% - var(--cut)),
-    calc(100% - var(--cut)) 100%,
-    var(--cut) 100%,
-    0 calc(100% - var(--cut)),
-    0 var(--cut)
-  );
-  clip-path: var(--shape);
-  background: linear-gradient(115deg, #a67835, #fff1be 20%, #be904e 52%, #ffe1a0 84%, #9f6d31);
-  display: grid;
-  padding: 2px;
-  position: relative;
-}
-.plaque:before,
-.plaque:after {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  clip-path: var(--shape);
-  background: linear-gradient(90deg, #491519, #762031 50%, #4a121b);
-}
-.plaque:after {
-  inset: 5px;
-  background: linear-gradient(90deg, #b47f50, #edc17d, #b47f50);
-  --cut: 6px;
-  opacity: 0.82;
-}
-.plaque span {
-  display: grid;
-  place-items: center;
-  white-space: nowrap;
-  clip-path: var(--shape);
-  --cut: 5px;
-  background: linear-gradient(90deg, #551622, #7a2032, #571521);
-  z-index: 1;
-  margin: 4px;
-  min-width: 7.4em;
-  padding: 0.72em 1.22em 0.57em;
-  font-weight: 600;
-  letter-spacing: 0.047em;
-  color: #fff5dc;
-  text-shadow: 0 1px 2px #200906;
-}
-.stem {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  top: 100%;
-  height: clamp(20px, 4.3cqh, 53px);
-  width: 2px;
-  background: linear-gradient(#dea36c, #fff3bb);
-  box-shadow: 0 0 9px #f6bd65;
+.monument:hover .door-light {
+  scale: 1.42;
 }
 .diamond {
   display: block;
@@ -455,30 +441,6 @@ header {
   transform: rotate(45deg);
   width: 7px;
   height: 7px;
-}
-.stem .diamond {
-  position: absolute;
-  bottom: -7px;
-  color: #fffbdb;
-  box-shadow:
-    0 0 0 3px #8c4b23,
-    0 0 0 4px #ffdf92,
-    0 0 12px 4px #ffa940;
-  animation: pulse 2.5s ease-in-out infinite;
-}
-@keyframes pulse {
-  50% {
-    box-shadow:
-      0 0 0 3px #aa663d,
-      0 0 0 4px #ffe298,
-      0 0 18px 7px #ffcb6b;
-  }
-}
-.monument:focus-visible .pin,
-.monument:hover .pin {
-  transform: translateY(-5px) scale(1.09);
-  filter: drop-shadow(0 3px 5px #421808a8) drop-shadow(0 0 12px #ffc050);
-  z-index: 3;
 }
 .scene-controls {
   position: absolute;
@@ -508,42 +470,33 @@ header {
   height: 47%;
   stroke-width: 1.55;
 }
-.instruction {
+.roam-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  white-space: nowrap;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  white-space: nowrap;
-  gap: 0.7em;
-  font: clamp(14px, 1.12vw, 21px) var(--serif);
-  text-shadow:
-    0 1px 4px #000,
-    0 0 10px #000;
-  letter-spacing: 0.014em;
+  padding: 0 25px;
+  height: clamp(44px, 3.6vw, 62px);
+  background: linear-gradient(#8b2936, #59111d);
+  border: 1px solid #f4d396;
+  border-radius: 4px;
+  color: #fff3d2;
+  font: 600 clamp(15px, 1.18vw, 22px) var(--roman);
+  letter-spacing: 0.05em;
+  box-shadow:
+    0 3px 14px #1c0d06a1,
+    inset 0 0 0 3px #591522,
+    inset 0 0 0 4px #e1ab606d;
 }
-.instruction svg {
-  color: #ffdc9d;
+.roam-link:hover {
+  filter: brightness(1.18);
 }
-.instruction span {
-  position: relative;
-  width: clamp(42px, 5vw, 100px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e8c188);
-  margin-right: 0.6em;
-}
-.instruction span:after {
-  content: '';
-  position: absolute;
-  right: 0;
-  width: 5px;
-  height: 5px;
-  background: var(--gold);
-  top: -2px;
-  transform: rotate(45deg);
-}
-.instruction span:last-child {
-  transform: rotate(180deg);
-  margin-right: 0;
-  margin-left: 0.6em;
+.roam-link svg {
+  color: #ffdc90;
 }
 .op-ed {
   background: linear-gradient(#211811ed, #130e0bef);
@@ -761,9 +714,6 @@ header {
     height: 100svh;
     background: #160b0759;
   }
-  .instruction span {
-    width: 22px;
-  }
   .tick-controls span,
   .down {
     display: none;
@@ -804,12 +754,6 @@ header {
   }
   .pan-controls span button[aria-pressed='true'] {
     color: #ffdb92;
-  }
-  .instruction {
-    display: none;
-  }
-  .pin {
-    --size: clamp(17px, 2.8cqh, 23px);
   }
 }
 @media (max-width: 740px) {
@@ -884,9 +828,6 @@ header {
     grid-row: 1/3;
     gap: 10px;
   }
-  .instruction {
-    display: none;
-  }
   .utilities {
     gap: 9px;
   }
@@ -944,12 +885,6 @@ header {
     display: flex;
     padding-block: 5px;
   }
-  .pin {
-    --size: clamp(12px, 3.6cqh, 18px);
-  }
-  .instruction {
-    font-size: 13px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -969,9 +904,38 @@ body:has(.inside-hall) {
   inset: 0;
   min-height: 0;
   color: #ffedce;
-  background: linear-gradient(#14090236, #14090236), var(--entry) center/cover #1c110a;
+  background:
+    linear-gradient(#14090236, #14090236),
+    var(--entry) center/cover #1c110a;
 }
 .inside-hall .loader {
   color: #ffedce;
   text-shadow: 0 2px 6px #120800;
+}
+
+@container (aspect-ratio < 1.25) {
+  .roam-link {
+    bottom: 1px;
+    height: 41px;
+    font-size: 14px;
+    padding-inline: 17px;
+  }
+}
+@media (max-width: 600px) {
+  .roam-link {
+    bottom: 50px;
+  }
+  .pan-controls {
+    bottom: clamp(127px, 21cqh, 172px);
+  }
+}
+
+.descend .panorama {
+  animation: descend 0.62s ease-in both;
+}
+@keyframes descend {
+  to {
+    scale: 1.65;
+    filter: brightness(0.59);
+  }
 }

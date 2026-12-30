@@ -1052,3 +1052,105 @@
     display: none;
   }
 }
+/* Distinct mounting materials for books in the stacks and cloth in the arena. */
+.opinions .framed {
+  width: 565px;
+}
+.opinions .broadsheet {
+  background: #4b1b0c;
+  border-radius: 16px 52px 52px 16px;
+  box-shadow:
+    12px 14px 18px 8px #1d0706ac,
+    inset 0 0 0 5px #31190c,
+    inset 0 0 0 9px #c89044,
+    inset 0 0 0 13px #4a240e;
+  padding: 26px 24px 26px 36px;
+}
+.opinions .broadsheet:before {
+  inset: 6px auto 6px 3px;
+  width: 26px;
+  height: auto;
+  background: repeating-linear-gradient(#53220b, #5e2e09 119px, #e6a247 120px, #62230e 129px);
+  border-radius: 12px 0 0 12px;
+}
+.opinions .broadsheet:after {
+  inset: 0 66px auto auto;
+  width: 32px;
+  height: 92px;
+  background: #922739;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+  border: none;
+  box-shadow: none;
+}
+.opinions .writing {
+  border-radius: 2px 27px 27px 2px;
+  box-shadow:
+    inset 23px 0 25px #5b2e096b,
+    5px 2px #c49858,
+    9px 3px #ac7137;
+  padding-inline: 24px;
+}
+.opinions .writing:before {
+  border-radius: 0 17px 17px 0;
+}
+.opinions .writing strong {
+  font-size: calc(0.91 * var(--size));
+}
+.opinions .script-heading {
+  font-size: 21px;
+  letter-spacing: 0.15em;
+}
+.opinions .writing img {
+  height: 222px;
+}
+.youth .framed {
+  height: 858px;
+}
+.youth .broadsheet {
+  padding: 0 0 25px;
+  background: linear-gradient(115deg, #18545a, #0a3739 60%, #196663);
+  box-shadow:
+    inset 0 0 0 8px #bf8238,
+    inset 0 0 0 12px #f2d490,
+    0 16px 18px #31211794;
+  clip-path: polygon(0 0, 100% 0, 100% 93%, 50% 100%, 0 93%);
+}
+.youth .broadsheet:before,
+.youth .broadsheet:after,
+.youth .writing:before {
+  display: none;
+}
+.youth .writing {
+  box-shadow: none;
+  background: repeating-linear-gradient(90deg, #041f2508, #00171228 20%, #689c871c 34%);
+  color: #fff6dc;
+  padding: 36px 36px 86px;
+}
+.youth .writing img {
+  width: 98%;
+  height: 284px;
+  box-shadow: 0 0 0 3px #ebc579;
+}
+.youth .writing strong {
+  font: 600 calc(var(--size) * 0.99)/1.14 var(--sans);
+  letter-spacing: -0.018em;
+  max-height: 250px;
+}
+.youth .folio-date,
+.youth .read-link,
+.youth .writing .script-heading {
+  color: #ffe4a2;
+}
+.youth .writing .script-heading {
+  letter-spacing: 0.14em;
+}
+.youth .broadsheet:hover {
+  filter: brightness(1.25);
+}
+
+.gallery.youth .hall-top {
+  background: linear-gradient(#09162abe, #14233155 56%, transparent);
+}
+.gallery.youth .hall-title h1 {
+  color: #fff;
+}

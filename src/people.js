@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // A single batch of animated clothing, limbs and faces for the plaza.
-export function crowd(scene, software) {
+export function crowd(scene, software, street = false) {
   const geometry = new T.SphereGeometry(1, software ? 5 : 9, software ? 4 : 8)
   const crowd = new T.InstancedMesh(geometry, new T.MeshLambertMaterial(), 600)
   crowd.frustumCulled = false
@@ -11,6 +11,12 @@ export function crowd(scene, software) {
     20,
   )
   shadow.frustumCulled = false
+  if (street) {
+    for (const obj of [crowd, shadow]) {
+      obj.scale.setScalar(0.084)
+      obj.position.y = 144 * 0.084
+    }
+  }
   scene.add(crowd, shadow)
   const root = new T.Object3D(),
     piece = new T.Object3D(),
@@ -102,11 +108,18 @@ export function crowd(scene, software) {
   return (time) => {
     n = 0
     shade = 0
-    for (const [z, dir, start, speed, id, scale] of lanes) {
-      const span = -z * 1.7
-      const x = dir * (((start * span + time * speed) % span) - span / 2)
-      walk(x, z, dir * 1.57 + 0.12 * Math.sin(id), time * speed * 0.411 + id * 1.89, id, scale)
-    }
+    if (street) {
+      for (const [i, [z, dir, start, speed, id, scale]] of lanes.entries()) {
+        const x = dir * (((start * 1040 + time * speed) % 1040) - 520)
+        const lane = [6, 7, 24, 9, 8, 25, 33, 34, 5.5, -29, -30, 28, 29, 23][i]
+        walk(x, lane / 0.084, dir * 1.57, time * speed * 0.41 + id * 1.89, id, scale)
+      }
+    } else
+      for (const [z, dir, start, speed, id, scale] of lanes) {
+        const span = -z * 1.7
+        const x = dir * (((start * span + time * speed) % span) - span / 2)
+        walk(x, z, dir * 1.57 + 0.12 * Math.sin(id), time * speed * 0.411 + id * 1.89, id, scale)
+      }
     crowd.count = n
     shadow.count = shade
     crowd.instanceMatrix.needsUpdate = true

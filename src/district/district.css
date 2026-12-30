@@ -1,0 +1,172 @@
+.district {
+  background: #432e1d url('/rome.webp') center/cover;
+}
+.district .hall-title h1 {
+  font-size: clamp(24px, 2.42vw, 47px);
+}
+.district .hall-title > span {
+  font-size: clamp(10px, 0.83vw, 15px);
+}
+.district .walk-view {
+  background: #b2d7ed;
+}
+.district .walk-view canvas {
+  display: block;
+}
+.district .hall-top {
+  background: linear-gradient(#160d09b8, transparent);
+  height: 22%;
+}
+.mini-map {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  color: #f9d896;
+  font: 600 13px var(--roman);
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 3px #211005;
+}
+.mini-map span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+}
+.street-plan {
+  border: 2px solid #e6bc71;
+  border-radius: 5px;
+  box-shadow: 0 2px 8px #13080599;
+  display: block;
+}
+.mini-map .street-plan {
+  width: clamp(105px, 8.6vw, 165px);
+  outline: 3px solid #372112;
+  opacity: 0.95;
+}
+.mini-map:hover .street-plan {
+  filter: brightness(1.15);
+}
+.street-action {
+  margin: 0 auto 14px;
+  background: #351b10e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid #e7bb6f;
+  color: #fff0cb;
+  font: 17px var(--serif);
+  padding: 12px 18px;
+  pointer-events: auto;
+  border-radius: 5px;
+}
+.street-action:hover {
+  background: #69202a;
+}
+.district-modal .directory {
+  overflow-y: auto;
+  max-height: 93dvh;
+}
+.district-modal .street-plan {
+  width: 100%;
+  height: auto;
+  max-height: 47dvh;
+  background: #dfbf88;
+  flex-shrink: 0;
+}
+.district-modal p {
+  font-size: 16px;
+  text-align: center;
+  color: #f6d4a4;
+  margin-top: 17px;
+}
+.map-options {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+.map-options button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+  flex: 1 1 auto;
+  border: 1px solid #d1ac72a3;
+  background: #ffffff0d;
+  color: #ffefc9;
+  font: 14px var(--serif);
+  padding: 10px 7px;
+  border-radius: 3px;
+}
+.map-options button:hover {
+  background: #69202a;
+}
+.hall-entry {
+  position: absolute;
+  inset: 0;
+  background: center/cover;
+  animation: open-hall 1s both;
+  z-index: 12;
+}
+.entering .hall-top,
+.entering .hall-bottom {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+@keyframes open-hall {
+  0%,
+  48% {
+    opacity: 0;
+  }
+  88%,
+  100% {
+    opacity: 1;
+  }
+}
+@media (max-width: 690px) {
+  .district .hall-title h1 {
+    font-size: clamp(15px, 4.25vw, 23px);
+    margin-top: 5px;
+  }
+  .district .hall-title > span {
+    font-size: 9px;
+    gap: 6px;
+  }
+  .mini-map .street-plan {
+    width: 58px;
+  }
+  .mini-map {
+    font-size: 11px;
+  }
+  .street-action {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 660px) {
+  .district .hall-hints {
+    bottom: 5px;
+  }
+  .district .street-action {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .mini-map .street-plan {
+    width: 75px;
+  }
+}
+
+.map-label {
+  cursor: pointer;
+}
+.map-label:hover rect {
+  fill: #761f30;
+}
+.district .mini-map {
+  touch-action: manipulation;
+}
+.district .street-plan text {
+  font-family: var(--sans);
+}

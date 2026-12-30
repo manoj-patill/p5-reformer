@@ -1,6 +1,6 @@
 # P5 Reformer
 
-An independent publication on UN reform, opinions and youth perspectives. The Roman Forum leads to three walkable galleries with framed stories. An article feed is available below the Forum.
+An independent publication on UN reform, opinions and youth perspectives. A balcony overlooks three exhibition buildings in a walkable Roman district. An article feed is available below the Forum.
 
 ## Run the site
 
@@ -30,13 +30,15 @@ A contributor can click **Save draft** on the op-ed page to keep a draft in the 
 
 ## Experience and content
 
-Desktop readers click the buildings. On narrow screens, swipe, use the left and right arrows, or select a diamond to focus on another building. The header menu and article listings provide direct access. Operating-system reduced motion preferences disable the flight and idle animation. A still scene and the same navigation remain available without WebGL 2.
+From the desk, select **Explore Rome** or the paving to start walking. The district is at `/rome`. Drag to look around, click the ground to move, or navigate with WASD and the arrow keys. Hold Shift for a faster walk. A compass pad supports touch. The map links to the fountain, market, triumphal arch, cypress garden and all three entrances. You can interrupt a route by dragging, walking manually or pressing Escape. The curved and rectangular building footprints, arched passage, pool, planters and stalls define the walkable streets. The area covers about 108 by 91 metres. The skyline beyond the perimeter is scenery.
 
-Enter **UN Reform** for the Senate, **Opinions** for the Library or **Youth** for the Arena. Each interior supports 360° exploration. Drag or swipe to look around. Select the floor to move, or use the compass pad, WASD, arrow keys or mouse wheel. The frame arrows and diamonds move directly to exhibits. Select a story to read it on a scroll. Escape or the close button returns you to your previous position. The Forum button or the marked bronze doors lead back outside.
+The engraved names are also direct links from the desk. On narrow screens, swipe, use the left and right arrows, or select a diamond to focus on another building. The header menu and article listings provide direct access. Operating-system reduced motion preferences disable the flight and idle animation. A still scene and the same navigation remain available without WebGL 2.
+
+Enter **UN Reform** for a circular Senate with a domed ceiling, **Opinions** for a long two-level Library with book-shaped displays or **Youth** for the outdoor oval Arena with hanging banners. The façade inscription reads **YOUTHS**. The editorial category stays **Youth**. Each interior supports 360° exploration. Drag or swipe to look around. Select the floor to move, or use the compass pad, WASD, arrow keys or mouse wheel. The frame arrows and diamonds move directly to exhibits. Select a story to read it on a scroll. Escape or the close button returns you to your previous position. The Forum button or the marked bronze doors lead back outside.
 
 The rooms use the same published stories as the feed. The newest story hangs in front of the entrance. Additional wings open when a section grows beyond the available frames. Search all wings using the article index. Shared links such as `/opinions?read=1` open the selected story in its gallery if that article is published in the section.
 
-Three.js renders the exterior with fixed entrance routes, hinged doors, articulated pedestrians, birds and fountain particles. Inside, an independent camera drives both the 3D architecture and the text on the walls. A CSS 3D version keeps the rooms navigable without WebGL 2. The forum, room art and sample editorial illustrations were generated for this project. The ambient sound was generated with Sound and encoded for the web. All assets are served locally. The logo comes from the supplied publication folder. The laurel-and-temple crest is custom artwork.
+Three.js renders the balcony approach, articulated pedestrians, birds and fountain particles. The separate street scene uses a freely controlled perspective camera, 3D buildings and props, and a visibility graph for walking routes. On arrival from the district, the Forum button in a gallery returns you to the entrance. From a direct balcony visit, the Forum button returns to the desk. The marked doors in each gallery lead to the district. Inside, one camera drives both the 3D architecture and the text on the walls. Without WebGL 2 the outdoor view becomes an interactive map and the rooms use CSS 3D. The forum, room art and sample editorial illustrations were generated for this project. The ambient sound was generated with Sound and encoded for the web. All assets are served locally. The logo comes from the supplied publication folder. The laurel-and-temple crest is custom artwork.
 
 ## Before public launch
 
@@ -47,4 +49,4 @@ Three.js renders the exterior with fixed entrance routes, hinged doors, articula
 
 ## Tests
 
-After building, run `npm test`. The Playwright suite starts an isolated server on port 4173 and creates a disposable database. Set `CHROME_PATH` to a Chromium executable if the browser is not at `/usr/bin/chromium`. The suite covers the home counts, gallery layout, walking and camera restoration, in-room search, opinion disclosure, subscription, spam check, draft, submission, review, publication, image privacy, archive, editorial settings, sign-out and mobile navigation.
+After building, run `npm test`. The Playwright suite starts an isolated server on port 4173 and creates a disposable database. Set `CHROME_PATH` to a Chromium executable if the browser is not at `/usr/bin/chromium`. The suite covers the home counts, gallery layout, outdoor navigation and camera restoration, in-room search, opinion disclosure, subscription, spam check, draft, submission, review, publication, image privacy, archive, editorial settings, sign-out and mobile navigation.

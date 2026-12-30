@@ -25,6 +25,8 @@ import '@fontsource/libre-caslon-text/latin-400.css'
 import './site.css'
 import './reading.css'
 
+const districtModule = () => import('./district/District')
+const District = lazy(districtModule)
 const galleryModule = () => import('./hall/Gallery')
 const Gallery = lazy(galleryModule)
 const isHall = (id) => Object.hasOwn(categories, id)
@@ -162,6 +164,12 @@ function Body() {
     )
   if (!articles) return <Spinner />
   if (page === 'home') return <Feed />
+  if (page === 'rome')
+    return (
+      <Suspense fallback={<Spinner />}>
+        <District />
+      </Suspense>
+    )
   if (isHall(page))
     return (
       <Suspense fallback={<Spinner />}>
@@ -179,6 +187,7 @@ function App() {
   const [loaded, setLoaded] = useState(false)
   const [modal, subscribe] = useState(false)
   const [travel, setTravel] = useState(null)
+  const street = useRef()
   const engine = useRef(),
     timer = useRef(),
     sound = useRef()
@@ -209,7 +218,7 @@ function App() {
   useEffect(() => {
     const change = () => {
       engine.current?.cancel()
-      if (!isHall(current()) && current() !== 'home') {
+      if (!isHall(current()) && current() !== 'home' && current() !== 'rome') {
         sound.current?.pause()
         setAudio(false)
       }
@@ -234,15 +243,29 @@ function App() {
     function finish() {
       clearTimeout(timer.current)
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-      if (to !== 'home' && !isHall(to) && audio) {
+      if (to !== 'home' && to !== 'rome' && !isHall(to) && audio) {
         sound.current.pause()
         setAudio(false)
       }
-      if (page !== to) history.pushState({}, '', to === 'home' ? '/' : '/' + to)
+      if (page !== to)
+        history.pushState({ fromRome: page === 'rome' }, '', to === 'home' ? '/' : '/' + to)
       setPage(to)
       setTravel(null)
       document.activeElement?.blur()
       window.scrollTo(0, 0)
+    }
+    if (page === 'home' && to === 'rome') {
+      street.current = null
+      districtModule()
+        .then(() => import('./district/world'))
+        .then((m) => m.loadCity())
+        .catch(() => {})
+      if (reduced.matches) finish()
+      else {
+        setTravel(to)
+        timer.current = setTimeout(finish, 600)
+      }
+      return
     }
     if (
       page === 'home' &&
@@ -262,12 +285,16 @@ function App() {
     } else finish()
   }
   return (
-    <Site.Provider value={{ ...data, go, travel, engine, page, toggleAudio, audio, subscribe, refresh }}>
-      {isHall(page) && !data.error ? (
+    <Site.Provider
+      value={{ ...data, go, travel, engine, street, page, toggleAudio, audio, subscribe, refresh }}
+    >
+      {(isHall(page) || page === 'rome') && !data.error ? (
         <main
           className="inside-hall"
           key={page}
-          style={{ '--entry': 'url(/rooms/' + rooms[page] + '.webp)' }}
+          style={{
+            '--entry': page === 'rome' ? 'url(/rome.webp)' : 'url(/rooms/' + rooms[page] + '.webp)',
+          }}
         >
           {loaded ? <Body /> : <Spinner />}
         </main>

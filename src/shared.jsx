@@ -16,6 +16,7 @@ export const nav = {
 }
 export const names = {
   ...nav,
+  rome: 'Ancient Rome',
   ...categories,
   contact: 'Contact Us',
   submit: 'Submit an Op-Ed',

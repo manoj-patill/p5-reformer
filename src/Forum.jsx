@@ -6,36 +6,41 @@ import {
   Feather,
   Maximize,
   Minimize,
-  Mouse,
+  Compass,
   Volume2,
   VolumeX,
   Newspaper,
   ChevronDown,
 } from 'lucide-react'
+import { elevation } from './district/frieze'
 import { buildings, categories, Diamond, Link, useSite, reduced, rooms } from './shared'
 
-function Plaque({ building, focus }) {
-  const Icon = building.icon
+function Monument({ building, focus }) {
+  const { id } = building
+  const ref = useRef()
+  useEffect(() => {
+    let active = true
+    const stone = new Image()
+    stone.src = '/hall/stone-1.webp'
+    Promise.all([document.fonts.load('600 42px Cinzel'), stone.decode()]).then(() => {
+      if (active) elevation(ref.current, id, stone)
+    })
+    return () => {
+      active = false
+    }
+  }, [id])
   return (
     <Link
-      className={'monument ' + building.id}
-      to={building.id}
-      aria-label={categories[building.id]}
+      className={'monument ' + id}
+      to={id}
+      aria-label={categories[id]}
       onFocus={(e) => {
         if (e.target.matches(':focus-visible')) focus()
       }}
-      style={{ left: building.x + '%', top: building.y + '%' }}
     >
-      <span className="pin">
-        <span className="seal">
-          <Icon size={25} strokeWidth={1.5} />
-        </span>
-        <span className="plaque">
-          <span>{categories[building.id]}</span>
-        </span>
-        <span className="stem">
-          <Diamond />
-        </span>
+      <canvas className="carving" ref={ref} aria-hidden />
+      <span className="door-light">
+        <Diamond />
       </span>
     </Link>
   )
@@ -89,7 +94,7 @@ function Ticker() {
   )
 }
 export default function Forum() {
-  const { travel, engine, audio, toggleAudio } = useSite()
+  const { travel, engine, audio, toggleAudio, go } = useSite()
   const area = useRef(),
     canvas = useRef(),
     plate = useRef(),
@@ -108,6 +113,18 @@ export default function Forum() {
       })
     const change = () => setFull(!!document.fullscreenElement)
     const keys = (e) => {
+      if (
+        !e.repeat &&
+        ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp'].includes(e.code) &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !document.querySelector('dialog[open],.mobile-menu') &&
+        scrollY < 80
+      ) {
+        e.preventDefault()
+        go('rome')
+      }
       if (e.key === 'Escape' && !document.fullscreenElement) setFull(false)
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') step(e.key === 'ArrowLeft' ? -1 : 1)
     }
@@ -144,7 +161,10 @@ export default function Forum() {
       <section
         ref={area}
         className={
-          'forum ' + (travel ? 'travelling ' : '') + (full ? 'full ' : '') + (fallback ? 'fallback' : '')
+          'forum ' +
+          (travel === 'rome' ? 'travelling descend ' : travel ? 'travelling ' : '') +
+          (full ? 'full ' : '') +
+          (fallback ? 'fallback' : '')
         }
         aria-label="Explore the Roman Forum"
         onPointerMove={look}
@@ -163,7 +183,7 @@ export default function Forum() {
             src="/rome.webp"
             alt="A Roman writing desk overlooking a sunlit forum, marble temples and the Colosseum"
           />
-          <canvas ref={canvas} aria-hidden />
+          <canvas className="plaza-scene" ref={canvas} aria-hidden />
           <div className="flame" aria-hidden />
           <div className="motes" aria-hidden>
             {Array.from({ length: 26 }, (_, i) => (
@@ -178,8 +198,11 @@ export default function Forum() {
             ))}
           </div>
           <nav aria-label="Article categories">
+            <Link className="paving-link" to="rome" aria-label="Walk in the square" tabIndex={-1}>
+              <span aria-hidden />
+            </Link>
             {buildings.map((b, i) => (
-              <Plaque building={b} focus={() => setFocus(i)} key={b.id} />
+              <Monument building={b} focus={() => setFocus(i)} key={b.id} />
             ))}
           </nav>
         </div>
@@ -203,12 +226,9 @@ export default function Forum() {
               {full ? <Minimize /> : <Maximize />}
             </button>
           </div>
-          <div className="instruction">
-            <span />
-            <Mouse size={21} strokeWidth={1.5} />
-            Click a building to explore
-            <span />
-          </div>
+          <Link to="rome" className="roam-link">
+            <Compass size={22} strokeWidth={1.55} /> Explore Rome
+          </Link>
           <Link className="op-ed action" to="submit">
             <Feather size={20} strokeWidth={1.45} />
             Submit an Op-Ed
@@ -234,7 +254,7 @@ export default function Forum() {
             <ChevronRight />
           </button>
         </div>
-        {travel && (
+        {travel && travel !== 'rome' && (
           <div
             className="arrival"
             style={{ backgroundImage: 'url(/rooms/' + rooms[travel] + '.webp)' }}

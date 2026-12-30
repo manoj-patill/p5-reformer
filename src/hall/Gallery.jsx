@@ -26,7 +26,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { useSite, categories, reduced, Link, Prose, date, words } from '../shared'
-import { FRAME, HEIGHT, BAY, layoutFor, capacityFor, loadStone } from './layout'
+import { FRAME, HEIGHT, layoutFor, capacityFor, loadStone } from './layout'
 import { buildHall } from './architecture'
 import { guide } from './navigation'
 import './gallery.css'
@@ -35,14 +35,14 @@ const array = Array.from
 const selectedId = () => Number(new URLSearchParams(location.search).get('read'))
 const pageQuery = (id) => location.pathname + (id ? '?read=' + id : '')
 const icons = { 'un-reform': Landmark, opinions: Feather, youth: Flame }
-function Tool({ label, children, className = '', ...props }) {
+export function Tool({ label, children, className = '', ...props }) {
   return (
     <button title={label} aria-label={label} className={'game-tool ' + className} {...props}>
       {children}
     </button>
   )
 }
-function Modal({ label, children, close, kind }) {
+export function Modal({ label, children, close, kind }) {
   const ref = useRef()
   useEffect(() => {
     const el = ref.current
@@ -276,7 +276,7 @@ function Exhibit({ bay, onRead, focus, turnWing }) {
           </span>
         </button>
       ) : bay.exit ? (
-        <Link to="home">
+        <Link to="rome">
           <ArrowLeft />
           The Forum
         </Link>
@@ -289,7 +289,7 @@ function Exhibit({ bay, onRead, focus, turnWing }) {
     </div>
   )
 }
-function Pad({ engine }) {
+export function Pad({ engine }) {
   const touched = useRef(new Map())
   const dirs = [
     ['KeyW', 'Walk forward', ChevronUp],
@@ -336,26 +336,30 @@ function Fallback({ room }) {
       <div
         className="simple-floor"
         data-surface="floor"
-        data-width={2.18 * room.radius}
+        data-width={room.wall === 2 ? 26 : 2.18 * room.radius}
         data-height={2.18 * room.radius}
       />
       <div
         className="simple-roof"
         data-surface="roof"
-        data-width={2.18 * room.radius}
+        data-width={room.wall === 2 ? 26 : 2.18 * room.radius}
         data-height={2.18 * room.radius}
         data-y={HEIGHT}
       />
       {room.bays.map((b) => (
         <img
           className="simple-wall"
-          src={'/hall/' + b.art + '.webp'}
+          src={
+            room.wall === 1 && !b.exit && !b.direction
+              ? '/district/face-3.webp'
+              : '/hall/' + b.art + '.webp'
+          }
           key={b.i}
           alt=""
           draggable={false}
           data-surface="wall"
           data-bay={b.i}
-          data-width={BAY + 0.02}
+          data-width={b.width + 0.02}
           data-height={HEIGHT}
           data-y={HEIGHT / 2}
         />
@@ -390,7 +394,11 @@ export default function Gallery({ page }) {
       const nextWing = Math.floor(stories.indexOf(s) / room.capacity)
       setWing(nextWing)
       const method = replace || story ? 'replaceState' : 'pushState'
-      history[method]({ reading: !!story ? history.state?.reading : true }, '', pageQuery(s.id))
+      history[method](
+        { ...history.state, reading: !!story ? history.state?.reading : true },
+        '',
+        pageQuery(s.id),
+      )
       setRead(s.id)
     } else if (history.state?.reading) history.back()
     else {
@@ -538,7 +546,11 @@ export default function Gallery({ page }) {
         </div>
       )}
       <div className="hall-top">
-        <Link className="hall-link" to="home" aria-label="Back to the Forum">
+        <Link
+          className="hall-link"
+          to={history.state?.fromRome ? 'rome' : 'home'}
+          aria-label="Back to the Forum"
+        >
           <ArrowLeft />
           <span>Forum</span>
         </Link>

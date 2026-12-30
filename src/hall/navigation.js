@@ -33,14 +33,14 @@ export function guide(root, room, world, options) {
     const a = slot.angle
     const w = Number(el.dataset.width),
       h = Number(el.dataset.height)
-    const distance = R - Number(el.dataset.inset || 0)
+    const inset = Number(el.dataset.inset || 0)
     const model = new T.Matrix4()
     if (['floor', 'roof'].includes(el.dataset.surface)) {
       model.makeRotationX(-Math.PI / 2).setPosition(0, Number(el.dataset.y || 0), 0)
     } else {
       model
         .makeRotationY(-a)
-        .setPosition(Math.sin(a) * distance, Number(el.dataset.y), -Math.cos(a) * distance)
+        .setPosition(slot.x - Math.sin(a) * inset, Number(el.dataset.y), slot.z + Math.cos(a) * inset)
     }
     model.scale(new T.Vector3(w / el.offsetWidth, -h / el.offsetHeight, 1))
     return { el, model, normal: el.dataset.surface === 'paper' ? [-Math.sin(a), Math.cos(a)] : null }
@@ -65,9 +65,16 @@ export function guide(root, room, world, options) {
   const reduced = options.reduced
   const atStart = () => ({
     x: 0,
-    z: sizeX / sizeY < 0.84 ? Math.min(1.5, Math.max(7.05, (4.75 * f) / sizeX) - R) : R * 0.044,
+    z:
+      sizeX / sizeY < 0.84
+        ? Math.min(1.5, Math.max(7.05, (4.75 * f) / sizeX) - R)
+        : room.wall === 1
+          ? 1.8
+          : room.wall === 2
+            ? 1.4
+            : R * 0.044,
     yaw: 0,
-    pitch: 0.025,
+    pitch: room.wall === 1 ? 0.095 : room.wall === 2 ? 0.107 : 0.025,
   })
   const listeners = new AbortController()
   function listen(el, type, cb, opts = {}) {
@@ -115,9 +122,7 @@ export function guide(root, room, world, options) {
     compass.style.transform = 'rotate(' + -pos.yaw + 'rad)'
     const nearest = room.bays.reduce((a, b) => {
       function angle(k) {
-        return Math.abs(
-          wrap(Math.atan2(Math.sin(k.angle) * R - pos.x, Math.cos(k.angle) * R + pos.z) - pos.yaw),
-        )
+        return Math.abs(wrap(Math.atan2(k.x - pos.x, pos.z - k.z) - pos.yaw))
       }
       return angle(b) < angle(a) ? b : a
     })
@@ -126,8 +131,18 @@ export function guide(root, room, world, options) {
     view.dataset.pose = [pos.x, pos.z, pos.yaw, pos.pitch].map((n) => n.toFixed(3)).join(',')
   }
   function bounded(x, z) {
-    const scale = Math.min(1, (R - 2.08) / Math.max(0.001, Math.hypot(x, z)))
-    return { x: x * scale, z: z * scale }
+    // All three plans are convex. Sliding the camera along the closest
+    // edge leaves a clear walking aisle in front of each exhibit.
+    for (const b of room.bays) {
+      const nx = Math.sin(b.angle),
+        nz = -Math.cos(b.angle)
+      const excess = (x - b.x) * nx + (z - b.z) * nz + 1.95
+      if (excess > 0) {
+        x -= nx * excess
+        z -= nz * excess
+      }
+    }
+    return { x, z }
   }
   function local(dx, dz) {
     return bounded(
@@ -150,13 +165,12 @@ export function guide(root, room, world, options) {
     update()
   }
   function focusSlot(i, read = false) {
-    const { angle } = room.bays[i]
+    const { angle, x, z } = room.bays[i]
     const distance = read ? 3.45 : Math.max(4.9, (8 * f) / sizeY, (4.55 * f) / sizeX)
-    const shift = R - distance
+    const to = bounded(x - Math.sin(angle) * distance, z + Math.cos(angle) * distance)
     animate(
       {
-        x: Math.sin(angle) * shift,
-        z: -Math.cos(angle) * shift,
+        ...to,
         yaw: angle,
         pitch: Math.atan2(FRAME.y - EYE, distance),
       },
@@ -202,7 +216,8 @@ export function guide(root, room, world, options) {
     if (delta.y > -0.001) return null
     const x = pos.x - (EYE * delta.x) / delta.y,
       z = pos.z - (EYE * delta.z) / delta.y
-    if (Math.hypot(x, z) > R - 0.4) return null
+    if (room.bays.some((b) => (x - b.x) * Math.sin(b.angle) - (z - b.z) * Math.cos(b.angle) > -0.35))
+      return null
     return { x, z }
   }
   let mouse = null
@@ -306,10 +321,18 @@ export function guide(root, room, world, options) {
         const a = pos.yaw + Math.atan((e.clientX - sizeX / 2) / f)
         const vx = Math.sin(a),
           vz = -Math.cos(a)
-        const d = pos.x * vx + pos.z * vz
-        const len = Math.sqrt(d * d + R * R - pos.x * pos.x - pos.z * pos.z) - d
-        const target = Math.round(Math.atan2(pos.x + len * vx, -pos.z - len * vz) / room.step)
-        focusSlot((target + room.count) % room.count)
+        let best = Infinity,
+          index = 0
+        for (const b of room.bays) {
+          const nx = Math.sin(b.angle),
+            nz = -Math.cos(b.angle)
+          const length = ((b.x - pos.x) * nx + (b.z - pos.z) * nz) / (vx * nx + vz * nz)
+          if (length > 0 && length < best) {
+            best = length
+            index = b.i
+          }
+        }
+        focusSlot(index)
       }
     },
     { capture: true },

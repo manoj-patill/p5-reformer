@@ -133,6 +133,32 @@ test('public, contributor and editorial workflows', { timeout: 210000 }, async (
     .waitFor()
   await page.keyboard.press('Escape')
   await page.waitForURL('**/opinions')
+  // Exit into the actual piazza, cross the square, then use a route behind
+  // the temples. Return outside the building after reading a story.
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Explore Rome' }).click()
+  await page.waitForSelector('.district.ready')
+  const start = await pose()
+  await page.mouse.click(410, 660)
+  await page.waitForFunction(
+    (before) => document.querySelector('.walk-view').dataset.pose !== before,
+    start,
+  )
+  await button('Map of Rome').click()
+  await button('Triumphal Arch').click()
+  await page.getByRole('heading', { name: 'Via Triumphalis' }).waitFor()
+  await button('Map of Rome').click()
+  await button('Youths').click()
+  await page.waitForSelector('.gallery.youth.ready')
+  await page.locator('[data-bay="0"] .broadsheet').click()
+  await page.locator('.scroll-leaf').waitFor()
+  await button('Close article').click()
+  await page.waitForURL('**/youth')
+  await page.getByRole('link', { name: 'Back to the Forum' }).click()
+  await page.waitForSelector('.district.ready')
+  assert.match(await pose(), /^29.000,4.980,/)
+  await page.getByRole('link', { name: 'Back to the desk' }).click()
+  await page.waitForURL(baseURL + '/')
   await page.goto('/contact')
   await fill('name', 'Test writer')
   await fill('email', 'visitor@example.org')
