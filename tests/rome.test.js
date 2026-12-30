@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Scene, Vector3 } from 'three'
+import { citizens } from '../src/citizens.js'
 import { clear, distance, route, spawn, sights, venues, stride, limits } from '../src/district/plan.js'
+import { promenade } from '../src/district/promenade.js'
 import { layoutFor } from '../src/hall/layout.js'
 
 test('the senate is circular, the arena is an oval, and the library has straight side aisles', () => {
@@ -64,4 +67,38 @@ test('movement is bounded by the pool and buildings, and can slide along walls',
   stride(e, 0, 100)
   assert.ok(e.z <= limits.south)
   assert.deepEqual(route(spawn, venues[1]), [])
+})
+
+test('pedestrians clear the fountain, planters and buildings along their circuits', () => {
+  const residents = promenade()
+  assert.ok(residents.filter((p) => p.speed > 0).length >= 40)
+  for (const { at, speed } of residents) {
+    for (let t = 0; t < 260; t += speed ? 0.25 : 260) {
+      const [x, z, yaw] = at(t)
+      assert.ok(Number.isFinite(yaw))
+      assert.ok(clear({ x, z }), 'Obstructed at ' + [x, z])
+      const [u, v] = at(t + 0.1)
+      assert.ok(Math.hypot(u - x, v - z) < 0.3, 'Abrupt jump on the circuit')
+    }
+  }
+})
+
+test('the supporting foot stays on the paving throughout the walking cycle', () => {
+  const scene = new Scene()
+  const models = citizens(scene)
+  const walker = models.actor(0)
+  const mesh = scene.children[0]
+  const point = new Vector3()
+  for (let i = 0; i < 32; i++) {
+    walker(0, 0, 0, 0, 1, i / 32, i / 32, 0.65, true, true)
+    scene.updateMatrixWorld()
+    let floor = Infinity
+    for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
+      mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld)
+      floor = Math.min(floor, point.y)
+    }
+    assert.ok(Math.abs(floor) < 0.015, 'Foot clearance ' + floor)
+  }
+  mesh.skeleton.dispose()
+  models.dispose()
 })

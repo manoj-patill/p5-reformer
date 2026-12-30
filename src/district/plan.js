@@ -3,14 +3,14 @@
 export const spawn = { x: -7, z: 39, yaw: 0.135, pitch: 0.15 }
 export const venues = [
   { id: 'opinions', name: 'Opinions', x: -28, z: -15, w: 18, d: 21, door: -3 },
-  { id: 'un-reform', name: 'UN Reform', x: 0, z: -15, w: 22, d: 22, door: -2.5 },
-  { id: 'youth', name: 'Youths', x: 29, z: -14, r: 13.4, door: 0.18 },
+  { id: 'un-reform', name: 'UN Reforms', x: 0, z: -15, w: 22, d: 22, door: -2.5 },
+  { id: 'youth', name: 'Youth', x: 29, z: -14, r: 13.4, door: 0.18 },
 ]
 export const sights = [
-  { name: 'Fountain', x: -6, z: 23, yaw: 0.74, pitch: 0.04 },
+  { name: 'Fountain', x: -6, z: 23, yaw: 0.785, pitch: -0.021 },
   { name: 'Market', x: -40, z: 21, yaw: -0.82, pitch: 0.09 },
   { name: 'Triumphal Arch', x: 0, z: -45.65, yaw: Math.PI, pitch: 0.355 },
-  { name: 'Cypress Garden', x: 45, z: 21, yaw: 0, pitch: 0.04 },
+  { name: 'Cypress Garden', x: 45, z: 20.45, yaw: 0, pitch: -0.102 },
 ]
 export const beds = [
   [-15, 1],

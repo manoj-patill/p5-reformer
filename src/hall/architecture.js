@@ -67,7 +67,18 @@ function paving(graphics, room) {
         ctx.save()
         ctx.translate(((x + 0.5) * w) / 12, ((y + 0.5) * w) / 12)
         ctx.rotate((Math.floor(((x + 7) * 23 + (y + 7) * 67) % 4) * Math.PI) / 2)
-        ctx.drawImage(graphics['stone-1'], -86, -86, 172, 172)
+        const slab = graphics.travertine.width / 4
+        ctx.drawImage(
+          graphics.travertine,
+          ((x + 6) % 4) * slab,
+          ((y + 6) % 4) * slab,
+          slab,
+          slab,
+          -86,
+          -86,
+          172,
+          172,
+        )
         ctx.fillStyle = 'rgba(68,36,23,' + (0.075 + ((x + y + 16) % 4) * 0.022) + ')'
         ctx.fillRect(-86, -86, 172, 172)
         ctx.strokeStyle = '#4224148c'
@@ -165,7 +176,8 @@ export function buildHall(gl, room, pics) {
       t.wrapT = T.ClampToEdgeWrapping
     }
     t.colorSpace = T.SRGBColorSpace
-    t.anisotropy = cpu ? 1 : 4
+    const ground = [pics.floor, pics.parquet, pics.carpet, pics.sand].includes(source)
+    t.anisotropy = ground ? (cpu ? 2 : 10) : cpu ? 1 : 4
     t.needsUpdate = true
     return t
   }

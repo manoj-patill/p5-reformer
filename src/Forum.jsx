@@ -19,14 +19,22 @@ function Monument({ building, focus }) {
   const { id } = building
   const ref = useRef()
   useEffect(() => {
-    let active = true
+    let active = true,
+      observer
     const stone = new Image()
     stone.src = '/hall/stone-1.webp'
     Promise.all([document.fonts.load('600 42px Cinzel'), stone.decode()]).then(() => {
-      if (active) elevation(ref.current, id, stone)
+      if (!active) return
+      const target = ref.current
+      observer = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect
+        if (width && height) elevation(target, id, stone, width, height)
+      })
+      observer.observe(target)
     })
     return () => {
       active = false
+      observer?.disconnect()
     }
   }, [id])
   return (

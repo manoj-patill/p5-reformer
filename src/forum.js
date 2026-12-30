@@ -352,37 +352,57 @@ export function buildForum(canvas, plate, reduced) {
   scene.children.filter((o) => o.material === foreground).forEach((m) => (m.renderOrder = -1))
   const walkers = crowd(scene, software),
     birds = flock(scene)
-  const dropGeo = new T.BufferGeometry(),
-    points = new Float32Array(500 * 3)
-  dropGeo.setAttribute('position', new T.BufferAttribute(points, 3))
+  // Falling glints are anchored to the three carved lips in the balcony
+  // perspective. A fixed launch point keeps each stream together in flight.
+  const dropGeo = new T.BufferGeometry()
+  const streams = []
+  for (const [radius, y, fall, n] of [
+    [19, 560, 29, 11],
+    [58, 591, 55, 26],
+    [94, 649, 22, 47],
+  ]) {
+    for (let j = 0; j < n; j++) {
+      const a = ((j + 0.4) * Math.PI) / n
+      for (let k = 0; k < 14; k++) {
+        streams.push(radius, y, fall, a, k / 14 + Math.sin(j * 3.3), j * 19 + k * 2.33)
+      }
+    }
+  }
+  const attributes = new T.InterleavedBuffer(new Float32Array(streams), 6)
+  dropGeo.setAttribute('position', new T.InterleavedBufferAttribute(attributes, 3, 0))
+  dropGeo.setAttribute('stream', new T.InterleavedBufferAttribute(attributes, 3, 3))
+  const timer = { value: 0 }
   const drops = new T.Points(
     dropGeo,
-    new T.PointsMaterial({
-      color: 0xfff6e4,
-      size: 2.25,
+    new T.ShaderMaterial({
+      uniforms: { time: timer },
       transparent: true,
-      opacity: 0.67,
       depthWrite: false,
+      vertexShader: `
+      attribute vec3 stream;
+      uniform float time;
+      varying float opacity;
+      void main(){
+        float a=stream.x;
+        float u=fract(time*(1.32+.21*sin(43.*a))+stream.y);
+        float r=position.x + (3.+4.*sin(a*7.))*u+1.4*sin(stream.z)*u;
+        float y=position.y+position.x*sin(a)*.056+position.z*u*u;
+        float depth=602.-sin(a)*.16*r;
+        vec3 p=vec3((1.+cos(a)*r)*depth/1100.,(470.5-y)*depth/1100.,-depth);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        gl_PointSize=clamp((1.75+sin(stream.z)+u)*600./gl_Position.w,1.,6.);
+        opacity=(.56+.27*sin(12.*time+stream.z))*(.76+.24*u);
+      }`,
+      fragmentShader: `
+      varying float opacity;
+      void main(){
+        float sparkle=1.-smoothstep(.06,.5,length((gl_PointCoord-.5)*vec2(1.5,1.)));
+        gl_FragColor=vec4(.94,1.,.98,opacity*sparkle);
+      }`,
     }),
   )
   drops.frustumCulled = false
   scene.add(drops)
-  function water(t) {
-    for (let i = 0; i < 500; i++) {
-      const a = i * 4.23,
-        f = (t * (0.95 + 0.09 * Math.cos(i)) + i * 0.377) % 1
-      const r = (i < 76 ? 19 : i < 360 ? 59 : 94) + 9 * f
-      const h = i < 76 ? 561 : i < 360 ? 592 : 651
-      const d = 598 + Math.sin(a) * r * 0.55
-      const p = position(
-        837 + r * Math.cos(a),
-        h + Math.sin(a) * r * 0.081 + (i < 76 ? 26 : i < 360 ? 56 : 23) * f * f,
-        d,
-      )
-      p.toArray(points, i * 3)
-    }
-    dropGeo.attributes.position.needsUpdate = true
-  }
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas
     const ratio = software
@@ -422,7 +442,7 @@ export function buildForum(canvas, plate, reduced) {
     const t = reduced.matches ? 0 : time
     walkers(t)
     birds(t)
-    water(t)
+    timer.value = t
     px += (tx - px) * 0.065
     py += (ty - py) * 0.065
     const idle = reduced.matches || software ? 0 : 0.15
@@ -480,11 +500,13 @@ export function buildForum(canvas, plate, reduced) {
       resize()
     },
     dispose() {
+      walkers.dispose()
       cancelAnimationFrame(raf)
       observer.disconnect()
       watch.disconnect()
       scene.traverse((m) => {
         m.geometry?.dispose()
+        m.skeleton?.dispose()
         m.material?.dispose()
         if (m.isInstancedMesh) m.dispose()
       })

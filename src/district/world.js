@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { backdrop } from './backdrop'
+import { fountains } from './water'
+import { reflections, paving, meander } from './paving'
 import { crowd } from '../people'
 import { frieze } from './frieze'
 import { venues, trees, beds, stalls } from './plan'
@@ -9,6 +12,7 @@ let prepared
 export function loadCity() {
   if (!prepared) {
     const sources = {
+      pavers: 'district/travertine',
       stone: 'hall/stone-1',
       trim: 'hall/stone-3',
       mosaic: 'hall/stone-0',
@@ -81,22 +85,8 @@ function maps(source) {
   pics.banner = crop(forum, 691, 355, 31, 145)
   pics.gable = crop(forum, 144, 199, 332, 78)
   for (const { id } of venues) pics[id] = frieze(id, stone)
-  pics.pavers = surface(768, 768, (c, w) => {
-    c.fillStyle = '#9b7753'
-    c.fillRect(0, 0, w, w)
-    for (let j = 0; j < 8; j++)
-      for (let i = -1; i < 6; i++) {
-        c.save()
-        c.translate(i * 128 + (j % 2) * 64 + 64, j * 96 + 48)
-        c.scale((-1) ** j, (-1) ** i)
-        c.drawImage(stone, (j * 51) % 240, Math.abs(i) * 50, 360, 287, -64, -48, 127, 95)
-        c.fillStyle = 'rgba(71,38,23,' + (0.12 + 0.092 * Math.sin(j * 99 + i * 5)) + ')'
-        c.fillRect(-64, -48, 127, 95)
-        c.strokeStyle = '#fff3d47a'
-        c.strokeRect(-63, -47, 126, 94)
-        c.restore()
-      }
-  })
+  pics.key = surface(416, 128, meander)
+  pics.shade = shadows()
   // Small overlapping branches soften the clipped silhouette of a cypress.
   pics.needles = surface(384, 384, (c, w, h) => {
     c.fillStyle = '#626e55'
@@ -129,17 +119,6 @@ function maps(source) {
       c.fillRect(i * 22, 0, 6, h)
       c.fillStyle = '#f59754'
       c.fillRect(i * 22, 0, 2, h)
-    }
-  })
-  pics.pool = surface(512, 512, (c, w, h) => {
-    c.drawImage(stone, 0, 0, w, h)
-    c.fillStyle = '#0a8c95c9'
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 650; i++) {
-      c.strokeStyle = i % 3 ? '#cefff786' : '#06556288'
-      c.beginPath()
-      c.ellipse((i * 133) % w, (i * 17.12) % w, 9 + Math.sin(i) * 6, 2, 0.28, 0, Math.PI)
-      c.stroke()
     }
   })
   return pics
@@ -241,7 +220,7 @@ export function city(canvas, source) {
       map.wrapT = T.ClampToEdgeWrapping
       map.wrapS = T.ClampToEdgeWrapping
     }
-    map.anisotropy = cpu ? (key === 'pavers' ? 2 : 1) : 6
+    map.anisotropy = ['pavers', 'mosaic', 'key'].includes(key) ? (cpu ? 2 : 12) : cpu ? 1 : 6
     textures.set(key, map)
     return map
   }
@@ -269,8 +248,7 @@ export function city(canvas, source) {
     const { position, normal: n, uv } = g.attributes
     const colors = new Float32Array(position.count * 3)
     const rgb = new T.Color(tint)
-    const unlit =
-      key === 'sky' || key === 'pavers' || key === 'pool' || key === 'mosaic' || key === 'spray'
+    const unlit = key === 'sky'
     for (let i = 0; i < position.count; i++) {
       normal.fromBufferAttribute(n, i)
       pos.fromBufferAttribute(position, i)
@@ -299,9 +277,6 @@ export function city(canvas, source) {
   }
   function wall(k, w, h, x, y, z, t, ru = 1, rv = 1, ry = 0) {
     emit(k, new T.PlaneGeometry(w, h), x, y, z, t, ry, 0, ru, rv)
-  }
-  function tile(k, w, d, x, y, z, t, ru, rv) {
-    emit(k, new T.PlaneGeometry(w, d), x, y, z, t, 0, -Math.PI / 2, ru, rv)
   }
   function cyl(k, a, b, h, x, y, z, t = white, seg = 16, repeat = 1) {
     emit(k, new T.CylinderGeometry(a, b, h, seg), x, y, z, t, 0, 0, repeat)
@@ -332,29 +307,12 @@ export function city(canvas, source) {
   // The skyline is beyond the walkable perimeter. All nearer structures,
   // including rear and side elevations, are independent solid meshes.
   emit('sky', new T.CylinderGeometry(160, 160, 152, 88, 1, true), 0, 59, 0, white, 0, 0, 4)
-  tile('pavers', 120, 104, 0, 0, 0, 0xffeedb, 15, 13)
-  for (const x of [-39, -18, 18, 39])
-    for (const dx of [-0.26, 0, 0.26])
-      tile('solid', dx === 0 ? 0.27 : 0.08, 93, x + dx, 0.008, 0, 0x9b6645)
-  for (const z of [4, 31, -31])
-    for (const dz of [-0.31, 0, 0.31])
-      tile('solid', 109, dz === 0 ? 0.26 : 0.09, 0, 0.009, z + dz, 0x986044)
-  emit('mosaic', new T.CircleGeometry(7, 64), 0, 0.012, 17, white, 0, -Math.PI / 2)
-  for (const x of [-28, 0, 29]) tile('mosaic', 4.4, 4.4, x, 0.013, 4, white)
-  const projected = new T.Mesh(
-    new T.PlaneGeometry(120, 104),
-    new T.MeshBasicMaterial({
-      map: new T.CanvasTexture(shadows()),
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.78,
-    }),
+  const mirror = reflections(renderer, scene, cpu)
+  paving(
+    scene,
+    { pavers: tex('pavers'), border: tex('key'), medallion: tex('mosaic'), shade: tex('shade') },
+    mirror.reflected,
   )
-  projected.material.map.colorSpace = T.SRGBColorSpace
-  projected.rotation.x = -Math.PI / 2
-  projected.position.y = 0.02
-  scene.add(projected)
-
   function pediment(w, y, z) {
     const tri = new T.BufferGeometry()
     tri.setAttribute(
@@ -540,11 +498,17 @@ export function city(canvas, source) {
       )
   }
   box('stone', 4.8, 0.54, 13, 45, 0.27, 11)
-  tile('pool', 4.1, 12.43, 45, 0.55, 11, white, 2, 5)
+  for (const side of [-1, 1]) {
+    box('stone', 0.34, 0.15, 13.13, 45 + side * 2.24, 0.59, 11)
+    box('stone', 4.16, 0.15, 0.33, 45, 0.59, 11 + side * 6.37)
+    box('border', 13, 0.31, 0.04, 45 + side * 2.41, 0.31, 11, white, 6, 1, Math.PI / 2)
+    box('border', 4.8, 0.31, 0.04, 45, 0.31, 11 + side * 6.51, white, 2)
+  }
   for (const z of [7, 11, 15]) {
     cyl('garland', 0.56, 0.6, 0.91, 45, 0.94, z)
     cyl('stone', 0.91, 0.36, 0.28, 45, 1.56, z)
-    cyl('pool', 0.83, 0.83, 0.04, 45, 1.73, z)
+    cyl('crown', 0.92, 0.89, 0.08, 45, 1.67, z, white, 32, 4)
+    cyl('metal', 0.072, 0.14, 0.22, 45, 1.75, z, gold)
   }
   for (const z of stalls) {
     box('solid', 3, 0.95, 7.24, -49, 0.49, z, 0x743c21)
@@ -628,49 +592,32 @@ export function city(canvas, source) {
     [0.14, 4.08, 4.18, 0.26, 'stone'],
     [0.52, 3.88, 3.96, 0.64, 'garland'],
     [0.905, 4.11, 4.1, 0.17, 'stone'],
-    [1.003, 3.78, 3.78, 0.04, 'pool'],
     [1.39, 0.81, 1, 0.74, 'garland'],
     [1.83, 2.14, 0.86, 0.4, 'stone'],
     [2.09, 2.22, 2.16, 0.19, 'crown'],
-    [2.2, 2.13, 2.13, 0.05, 'pool'],
     [2.62, 0.38, 0.55, 0.91, 'stone'],
     [3.01, 1.15, 0.44, 0.29, 'stone'],
     [3.2, 1.17, 1.18, 0.13, 'crown'],
-    [3.31, 1.12, 1.12, 0.095, 'pool'],
     [3.66, 0.15, 0.29, 0.71, 'metal'],
   ])
-    cyl(k, rt, rb, h, 0, y, 17, k === 'metal' ? gold : white, 44, k === 'pool' ? 1 : 6)
-  const jets = []
-  for (let i = 0; i < 20; i++) {
-    const rad = (i * tau) / 20,
-      dx = Math.sin(rad),
-      dz = Math.cos(rad)
-    for (const [r, y, dy] of [
-      [2.15, 2.22, 1.21],
-      [1.11, 3.34, 1.12],
-    ]) {
-      const path = new T.QuadraticBezierCurve3(
-        new T.Vector3(dx * r, y, 17 + dz * r),
-        new T.Vector3(dx * (r + 0.42), y, 17 + dz * (r + 0.42)),
-        new T.Vector3(dx * (r + 0.56), y - dy, 17 + dz * (r + 0.56)),
-      )
-      emit('spray', new T.TubeGeometry(path, 7, 0.027, 4, false), 0, 0, 0, 0xd9ffff)
-      jets.push(path)
-    }
-  }
-  const drops = new T.BufferGeometry()
-  const spray = new T.BufferAttribute(new Float32Array(3 * jets.length * 5), 3)
-  drops.setAttribute('position', spray)
-  const mist = new T.Points(
-    drops,
-    new T.PointsMaterial({ size: 0.09, color: 0xffffee, transparent: true, opacity: 0.88 }),
-  )
-  mist.frustumCulled = false
-  scene.add(mist)
+    cyl(k, rt, rb, h, 0, y, 17, k === 'metal' ? gold : white, 64, 6)
+  for (const [r, y, thickness, k, tint] of [
+    [3.94, 1, 0.127, 'stone', white],
+    [4.065, 0.806, 0.059, 'metal', gold],
+    [4.003, 0.27, 0.085, 'stone', white],
+    [2.2, 2.16, 0.054, 'metal', gold],
+    [1.13, 3.253, 0.05, 'metal', gold],
+    [0.91, 1.28, 0.072, 'metal', gold],
+  ])
+    emit(k, new T.TorusGeometry(r, thickness, 8, 80), 0, y, 17, tint, 0, Math.PI / 2, 10)
+  emit('metal', new T.SphereGeometry(0.18, 20, 10), 0, 4, 17, gold)
+  const water = fountains(scene, mirror.reflected)
   const buildings = []
   for (const [id, parts] of bins) {
     const [zone, key] = id.split('|')
     const mesh = new T.Mesh(mergeGeometries(parts), mat(key))
+    mesh.layers.enable(1)
+    mesh.layers.enable(2)
     mesh.geometry.computeBoundingSphere()
     mesh.renderOrder = key === 'sky' ? 3 : 0
     if (venues.some((v) => v.id === zone)) {
@@ -696,6 +643,12 @@ export function city(canvas, source) {
   marker.rotation.x = -Math.PI / 2
   marker.visible = false
   scene.add(marker)
+  let inMotion = false
+  const cache = cpu ? backdrop(renderer, scene) : null
+  if (cache)
+    scene.traverse((o) => {
+      if (!o.layers.isEnabled(2)) o.layers.enable(3)
+    })
   function pick(camera, screen) {
     ray.setFromCamera(screen, camera)
     const groundPoint = ray.ray.intersectPlane(ground, target)
@@ -709,10 +662,11 @@ export function city(canvas, source) {
     cpu,
     pick,
     resize(width, height, moving) {
+      inMotion = moving
       const factor = Math.min(
-        devicePixelRatio,
-        cpu ? (moving ? 750 : 1620) / width : 2200 / width,
-        cpu ? (moving ? 554 : 1200) / height : 1650 / height,
+        cpu ? devicePixelRatio : Math.max(1.25, devicePixelRatio),
+        cpu ? (moving ? 650 : 1540) / width : 2200 / width,
+        cpu ? (moving ? 420 : 1050) / height : 1650 / height,
       )
       renderer.setSize(Math.round(width * factor), Math.round(height * factor), false)
     },
@@ -722,26 +676,23 @@ export function city(canvas, source) {
         marker.position.set(destination.x, 0.06, destination.z)
         marker.scale.setScalar(1 + 0.11 * Math.sin(t * 5))
       }
-      walkers(t)
-      for (let i = 0; i < spray.count; i++) {
-        jets[i % jets.length].getPoint((i * 0.277 + t * 1.75) % 1, target)
-        spray.setXYZ(
-          i,
-          target.x + 0.061 * Math.sin(11 * i + t),
-          target.y,
-          target.z + 0.08 * Math.cos(30 * i + t),
-        )
-      }
-      spray.needsUpdate = true
-      renderer.render(scene, camera)
+      walkers(t, camera)
+      water(t)
+      if (!cpu || !inMotion) mirror.draw(camera)
+      if (cache && !inMotion) cache.draw(camera)
+      else renderer.render(scene, camera)
     },
     dispose() {
+      walkers.dispose()
       scene.traverse((o) => {
         o.geometry?.dispose()
-        o.material?.map?.dispose()
+        o.skeleton?.dispose()
         o.material?.dispose()
         if (o.isInstancedMesh) o.dispose()
       })
+      cache?.dispose()
+      mirror.dispose()
+      textures.forEach((t) => t.dispose())
       renderer.dispose()
     },
   }

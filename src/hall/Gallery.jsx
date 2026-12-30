@@ -316,8 +316,9 @@ export function Pad({ engine }) {
             engine.current?.press(key, true)
           }}
           onLostPointerCapture={() => {
-            engine.current?.press(key, false)
-            if (performance.now() - touched.current.get(key) < 95) engine.current?.step(key)
+            const shortTap = performance.now() - touched.current.get(key) < 95
+            engine.current?.press(key, false, shortTap)
+            if (shortTap) engine.current?.step(key)
             touched.current.delete(key)
           }}
           onClick={(e) => {

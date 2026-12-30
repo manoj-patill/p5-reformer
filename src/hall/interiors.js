@@ -58,6 +58,18 @@ export function libraryHall({ room, transform, pics, put, block, round, paint, s
         c.drawImage(pics['stone-1'], 0, j * 13, 580, 114, x, j * 48, 190, 47)
         c.fillStyle = 'rgba(60,21,7,' + (0.62 + Math.sin(j * i) * 0.056) + ')'
         c.fillRect(x, j * 48, 191, 47)
+        c.fillStyle = '#ffc47b4a'
+        c.fillRect(x, j * 48, 190, 1)
+        // Follow the length of each plank, with knots that vary between rows.
+        for (let line = 0; line < 18; line++) {
+          const y = j * 48 + 3 + line * 2.33
+          const seed = i * 11.5 + j * 4.2 + line * 0.12
+          c.strokeStyle = line % 3 ? '#3717024d' : '#ffd17c36'
+          c.beginPath()
+          c.moveTo(x, y)
+          c.bezierCurveTo(x + 57, y + 5 * Math.sin(seed), x + 103, y - 7 * Math.cos(seed), x + 189, y)
+          c.stroke()
+        }
       }
   })
   put('parquet', new T.PlaneGeometry(14, 24), 0, 0, 0, white, 0, -Math.PI / 2, 3, 5)
@@ -136,6 +148,15 @@ function stadiumFloor(ctx, w, h) {
     const r = ((j * 16807) % 997) / 997
     ctx.fillStyle = j % 2 ? '#80572831' : '#ffe8b840'
     ctx.fillRect((j * 111.12) % w, (r * 1230 + j * 1.9) % h, 2 + r * 2, 1 + 2 * r)
+  }
+  // Fine grains, scuffs and arcs swept into the sand.
+  for (let i = 0; i < 1250; i++) {
+    const x = (i * 187.71) % w,
+      y = ((Math.sin(i * 171.17) + 1) * h) / 2
+    ctx.strokeStyle = i % 2 ? '#7b532322' : '#ffeec93b'
+    ctx.beginPath()
+    ctx.ellipse(x, y, 9 + (i % 16), 1.4, Math.sin(i * 1.65), 0, 3.45)
+    ctx.stroke()
   }
   ctx.translate(w / 2, h / 2)
   for (const radius of [0.105, 0.11, 0.127, 0.355, 0.367, 0.374, 0.423]) {

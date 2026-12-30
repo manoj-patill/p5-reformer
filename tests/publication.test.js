@@ -148,7 +148,7 @@ test('public, contributor and editorial workflows', { timeout: 210000 }, async (
   await button('Triumphal Arch').click()
   await page.getByRole('heading', { name: 'Via Triumphalis' }).waitFor()
   await button('Map of Rome').click()
-  await button('Youths').click()
+  await button('Youth').click()
   await page.waitForSelector('.gallery.youth.ready')
   await page.locator('[data-bay="0"] .broadsheet').click()
   await page.locator('.scroll-leaf').waitFor()

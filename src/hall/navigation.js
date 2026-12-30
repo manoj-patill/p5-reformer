@@ -174,7 +174,7 @@ export function guide(root, room, world, options) {
         yaw: angle,
         pitch: Math.atan2(FRAME.y - EYE, distance),
       },
-      read ? 540 : 710,
+      read ? 430 : 510,
     )
   }
   function update() {
@@ -183,7 +183,7 @@ export function guide(root, room, world, options) {
   }
   function tick(time) {
     raf = 0
-    const dt = clamp((time - last) / 1000, 0.008, 0.085)
+    const dt = clamp((time - last) / 1000, 0.002, 0.14)
     last = time
     if (move) {
       const t = clamp((time - move.time) / move.duration, 0, 1)
@@ -195,8 +195,8 @@ export function guide(root, room, world, options) {
       const pressed = (...codes) => (codes.some((code) => down.has(code)) ? 1 : 0)
       const dx = pressed('KeyD') - pressed('KeyA')
       const dz = pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
-      const scale = (dt * 4.2) / Math.max(1, Math.hypot(dx, dz))
-      pos.yaw += (pressed('ArrowRight', 'KeyE') - pressed('ArrowLeft', 'KeyQ')) * dt * 1.57
+      const scale = (dt * 6.8) / Math.max(1, Math.hypot(dx, dz))
+      pos.yaw += (pressed('ArrowRight', 'KeyE') - pressed('ArrowLeft', 'KeyQ')) * dt * 1.95
       Object.assign(pos, local(dx * scale, dz * scale))
     }
     const moving = !!(move || drag?.moved || down.size)
@@ -307,14 +307,14 @@ export function guide(root, room, world, options) {
       if (point) {
         const to = bounded(point.x, point.z)
         const distance = Math.hypot(to.x - pos.x, to.z - pos.z)
-        const step = Math.min(1, 3.8 / (distance || 1))
+        const step = Math.min(1, 5.25 / (distance || 1))
         animate(
           {
             x: pos.x + (to.x - pos.x) * step,
             z: pos.z + (to.z - pos.z) * step,
             pitch: clamp(pos.pitch, -0.23, 0.15),
           },
-          clamp(distance * 165, 345, 730),
+          clamp(distance * 105, 240, 535),
         )
       } else {
         // A tap on an empty bay walks up to it and faces the wall squarely.
@@ -343,10 +343,10 @@ export function guide(root, room, world, options) {
     (e) => {
       if (locked || e.ctrlKey || !e.deltaY) return
       e.preventDefault()
-      const d = clamp(e.deltaY * (e.deltaMode === 1 ? 0.22 : 0.012), -1.8, 1.8)
+      const d = clamp(e.deltaY * (e.deltaMode === 1 ? 0.34 : 0.018), -2.7, 2.7)
       const target = move?.wheel ? move.end : pos
       const point = bounded(target.x - d * Math.sin(pos.yaw), target.z + d * Math.cos(pos.yaw))
-      animate(point, 235)
+      animate(point, 185)
       if (move) move.wheel = true
     },
     { passive: false },

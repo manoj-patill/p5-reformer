@@ -74,7 +74,11 @@ export function imagesFor(page) {
     'stone-1',
     'stone-2',
     'stone-3',
-    ...(page === 'opinions' ? ['face-3'] : page === 'youth' ? ['face-0', 'face-1', 'sky'] : []),
+    ...(page === 'opinions'
+      ? ['face-3']
+      : page === 'youth'
+        ? ['face-0', 'face-1', 'sky']
+        : ['travertine']),
   ]
 }
 // Share decoding between the flight through the doors and the room itself.
@@ -83,7 +87,10 @@ export function loadStone(page) {
   if (prepared?.page !== page) {
     const entries = imagesFor(page).map(async (id) => {
       const pic = new Image()
-      pic.src = (id === 'sky' || id.startsWith('face-') ? '/district/' : '/hall/') + id + '.webp'
+      pic.src =
+        (id === 'sky' || id === 'travertine' || id.startsWith('face-') ? '/district/' : '/hall/') +
+        id +
+        '.webp'
       await pic.decode()
       return [id, pic]
     })

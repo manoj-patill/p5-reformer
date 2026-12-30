@@ -37,7 +37,7 @@ export function walk(root, world, start, callbacks, reduced) {
     dirty = true,
     moving = false,
     entering = null
-  const time0 = performance.now()
+  let animationTime = 0
   function resize() {
     width = Math.max(1, view.clientWidth)
     height = Math.max(1, view.clientHeight)
@@ -61,7 +61,9 @@ export function walk(root, world, start, callbacks, reduced) {
     camera.position.set(pos.x, 2.12 + rise, pos.z - dz * t)
     camera.rotation.set(pos.pitch * (1 - 0.6 * t), -pos.yaw, 0, 'YXZ')
     camera.updateMatrixWorld()
-    world.draw(camera, reduced.matches ? 0 : (time - time0) / 1000, walking?.goal)
+    // Do not skip entire steps if a tab was hidden or a slow device missed frames.
+    if (lastDraw && !reduced.matches) animationTime += clamp((time - lastDraw) / 1000, 0, 0.155)
+    world.draw(camera, reduced.matches ? 0 : animationTime, walking?.goal)
     hud.style.transform = 'rotate(' + -pos.yaw + 'rad)'
     pointer?.setAttribute(
       'transform',
@@ -105,7 +107,8 @@ export function walk(root, world, start, callbacks, reduced) {
       return
     }
     const length = path.reduce((total, p, i) => total + distance(p, i ? path[i - 1] : pos), 0)
-    walking = { path, goal, venue, speed: clamp(length / 4, 6, 16), align: 0 }
+    last = performance.now()
+    walking = { path, goal, venue, speed: clamp(length / 2.35, 10, 26), align: 0 }
     callbacks.destination(v.name || '')
   }
   function advance(dt) {
@@ -133,7 +136,7 @@ export function walk(root, world, start, callbacks, reduced) {
     }
     if (!trip.align) trip.from = { ...pos }
     trip.align += dt
-    const f = ease(Math.min(1, trip.align / 0.54))
+    const f = ease(Math.min(1, trip.align / 0.36))
     pos.yaw = trip.from.yaw + angle((trip.goal.yaw ?? 0) - trip.from.yaw) * f
     pos.pitch = trip.from.pitch + ((trip.goal.pitch ?? 0.22) - trip.from.pitch) * f
     if (f === 1) {
@@ -155,29 +158,29 @@ export function walk(root, world, start, callbacks, reduced) {
     const dx = held('KeyD') - held('KeyA'),
       dz = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')
     const turn = held('ArrowRight', 'KeyE') - held('ArrowLeft', 'KeyQ')
-    const rate = ((held('ShiftLeft', 'ShiftRight') ? 11 : 6) * dt) / Math.max(1, Math.hypot(dx, dz))
-    delta(dx * rate, dz * rate, turn * 1.72 * dt)
+    const rate = ((held('ShiftLeft', 'ShiftRight') ? 18 : 10) * dt) / Math.max(1, Math.hypot(dx, dz))
+    delta(dx * rate, dz * rate, turn * 2.05 * dt)
     keys.forEach((_, k) => keys.set(k, true))
   }
   function tick(time) {
     frame = requestAnimationFrame(tick)
-    const dt = clamp((time - last) * 0.001, 0, walking ? 0.44 : 0.19)
+    const dt = clamp((time - last) * 0.001, 0, walking ? 0.85 : 0.285)
     last = time
     if (paused || document.hidden) return
     if (walking) advance(dt)
     if (keys.size) move(dt)
     const active = !!(walking || keys.size || drag?.moved || entering)
-    if (dirty || active || moving || (!reduced.matches && time - lastDraw > (world.cpu ? 550 : 32)))
+    if (dirty || active || moving || (!reduced.matches && time - lastDraw > (world.cpu ? 110 : 25)))
       render(time, active)
   }
-  function press(code, held) {
+  function press(code, held, shortTap = false) {
     if (paused || entering) return
     if (held) {
       if (walking) stop()
       if (!keys.size) last = performance.now() - 16
       if (!keys.has(code)) keys.set(code, false)
     } else {
-      if (keys.get(code) === false) move(0.12)
+      if (!shortTap && keys.get(code) === false) move(0.1)
       keys.delete(code)
       dirty = true
     }
@@ -236,7 +239,7 @@ export function walk(root, world, start, callbacks, reduced) {
       if (paused || entering || e.ctrlKey) return
       e.preventDefault()
       stop()
-      delta(0, clamp(-e.deltaY * 0.016, -2, 2), 0)
+      delta(0, clamp(-e.deltaY * (e.deltaMode === 1 ? 0.54 : 0.026), -3.2, 3.2), 0)
     },
     { passive: false },
   )
@@ -263,7 +266,7 @@ export function walk(root, world, start, callbacks, reduced) {
     stop,
     step(code) {
       keys.set(code, false)
-      move(0.22)
+      move(0.15)
       keys.clear()
     },
     reset() {
